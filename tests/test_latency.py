@@ -24,6 +24,54 @@ class LatencyTests(unittest.TestCase):
         gate.record("retrieve", 500, 1200, 1400)
         self.assertTrue(gate.displayable)
 
+    def test_unfinished_stage_report_does_not_claim_a_pass(self):
+        gate = LatencyGate()
+        gate.record("transcribe", 1000, 0)
+        self.assertEqual(gate.report(), [("transcribe", None, 1000, False)])
+
+    def test_reversed_timestamps_are_incomplete_in_verdict_and_report(self):
+        gate = LatencyGate()
+        gate.record("transcribe", 1000, 100, 50)
+        self.assertEqual(gate.verdict, Verdict.INCOMPLETE)
+        self.assertEqual(gate.report(), [("transcribe", None, 1000, False)])
+
+    def test_fractional_overrun_is_not_rounded_into_a_pass(self):
+        gate = LatencyGate()
+        gate.record("transcribe", 1000, 0, 1000.4)
+        self.assertEqual(gate.verdict, Verdict.EXCEEDED_BUDGET)
+        self.assertFalse(gate.displayable)
+        self.assertEqual(gate.report(), [("transcribe", 1000.4, 1000, False)])
+
+    def test_exact_budget_boundary_is_allowed(self):
+        gate = LatencyGate()
+        gate.record("transcribe", 1000, 0, 1000)
+        self.assertTrue(gate.displayable)
+        self.assertEqual(gate.report(), [("transcribe", 1000, 1000, True)])
+
+    def test_nonfinite_timing_fails_closed(self):
+        for start, end in [
+            (float("nan"), 100),
+            (0, float("nan")),
+            (float("inf"), float("inf")),
+            (0, float("inf")),
+            (float("-inf"), 0),
+            (-1e308, 1e308),
+        ]:
+            with self.subTest(start=start, end=end):
+                gate = LatencyGate()
+                gate.record("transcribe", 1000, start, end)
+                self.assertEqual(gate.verdict, Verdict.INCOMPLETE)
+                self.assertFalse(gate.report()[0][3])
+
+    def test_invalid_budget_fails_closed(self):
+        for budget in [-1, float("nan"), float("inf"), float("-inf")]:
+            with self.subTest(budget=budget):
+                gate = LatencyGate()
+                gate.record("transcribe", budget, 0, 100)
+                self.assertEqual(gate.verdict, Verdict.INCOMPLETE)
+                self.assertFalse(gate.displayable)
+                self.assertFalse(gate.report()[0][3])
+
 
 if __name__ == "__main__":
     unittest.main()

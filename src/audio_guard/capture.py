@@ -43,7 +43,7 @@ def read_capture(
 
     probe = _read_bounded(read, max_bytes)
     if len(probe) > max_bytes:
-        return CaptureResult(accepted=False, rejection=Rejection.TOO_LARGE)
+        return CaptureResult(False, Rejection.TOO_LARGE, bytes_read=len(probe))
 
     if len(probe) < 12 or probe[:4] != b"RIFF" or probe[8:12] != b"WAVE":
         return CaptureResult(accepted=False, rejection=Rejection.NOT_A_WAV, bytes_read=len(probe))

@@ -1,4 +1,4 @@
-"""Runnable walkthrough. `python -m audio_guard.demo` or `pytest && python demo.py`
+"""Synthetic walkthrough: `python -m audio_guard.demo` after installing the package.
 
 Every line below is produced by the code in this repo.
 """
@@ -10,15 +10,15 @@ import sys
 import wave
 
 from audio_guard import (
-    MAX_CAPTURE_BYTES,
     LatencyGate,
-    Rejection,
     UtteranceMetrics,
-    Verdict,
     read_capture,
 )
 
-GREEN, RED, DIM, BOLD, OFF = "\033[32m", "\033[31m", "\033[2m", "\033[1m", "\033[0m"
+GREEN, RED, DIM, BOLD, OFF = (
+    ("\033[32m", "\033[31m", "\033[2m", "\033[1m", "\033[0m")
+    if sys.stdout.isatty() else ("", "", "", "", "")
+)
 
 
 def wav(*, frames: int = 4_800, rate: int = 48_000, channels: int = 1) -> bytes:
@@ -57,15 +57,16 @@ def main() -> int:
     print(f"{DIM}   distinguishable from fitting exactly at it.{OFF}\n")
 
     asked: list[int] = []
+    source = io.BytesIO(b"\x00" * 2_048)
 
     def oversized(n: int) -> bytes:
         asked.append(n)
-        return b"RIFF" + b"\x00" * (MAX_CAPTURE_BYTES + 10)
+        return source.read(n)
 
     result = read_capture(oversized, max_bytes=1_024)
-    print(f"  {'400 MB upload, 1 KB limit'.ljust(44)} {RED}REJECT  {result.reason}{OFF}")
+    print(f"  {'2 KiB input, 1 KiB limit'.ljust(44)} {RED}REJECT  {result.reason}{OFF}")
     print(f"  {'bytes requested from the source'.ljust(44)} {DIM}{asked[0]}{OFF}")
-    print(f"  {'':<44} {DIM}not {MAX_CAPTURE_BYTES:,} — the limit bounds the read{OFF}")
+    print(f"  {'bytes read from the source'.ljust(44)} {DIM}{result.bytes_read}{OFF}")
 
     section("2. Rejections are specific, never 'invalid audio'")
     print(f"{DIM}   A generic reason is undiagnosable in production.{OFF}\n")
@@ -103,12 +104,14 @@ def main() -> int:
 
     gate = LatencyGate()
     print(f"  {'no measurement at all'.ljust(44)} {RED}{'SUPPRESS':<9} {gate.verdict.value}{OFF}")
+    gate.record("display", budget_ms=200, started_at_ms=0.0)
+    print(f"  {'missing completion timestamp'.ljust(44)} {RED}{'SUPPRESS':<9} {gate.verdict.value}{OFF}")
 
     section(
-        "4. Metrics carry no transcript",
-        "The type has no field that could hold one.",
+        "4. Metrics declare metadata fields only",
+        "No transcript, answer-text, or audio-bytes field is declared.",
     )
-    print(f"{DIM}   The control is the schema, not discipline at call sites.{OFF}\n")
+    print(f"{DIM}   Callers must still supply the declared numeric/boolean types.{OFF}\n")
 
     metrics = UtteranceMetrics(
         audio_to_final_ms=1_210,
@@ -118,7 +121,7 @@ def main() -> int:
     )
     print(f"  {DIM}{metrics.as_log_line()}{OFF}")
 
-    print(f"\n{BOLD}   Every line above is produced by code in this repo.{OFF}\n")
+    print(f"\n{BOLD}   Synthetic inputs and supplied timings; no provider was called.{OFF}\n")
     return 0
 
 

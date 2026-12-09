@@ -4,9 +4,9 @@
 
 A stage that never reports completion yields `INCOMPLETE`, not “probably okay.”
 
-## Metrics cannot hold transcript text
+## Metrics declare metadata fields only
 
-The log object has no transcript field. It is harder to leak something that the type cannot represent.
+The log object has no transcript, answer-text, or audio-bytes field. Its annotations describe numeric and boolean values, but Python does not enforce those annotations at runtime. Callers must still validate inputs; this is a small telemetry schema, not a content sanitizer.
 
 ## WAV-only is deliberate
 

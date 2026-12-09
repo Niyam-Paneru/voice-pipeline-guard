@@ -13,7 +13,7 @@ Timing data is incomplete. Response: verdict remains incomplete and output is no
 The answer may be correct but too late. Response: suppress display.
 
 ## Transcript leaks into telemetry
-Text content enters metrics. Response: metric types intentionally have no transcript field.
+The schema declares no transcript or audio field, but Python annotations do not prevent a caller passing text into a numeric field. Validate values at integration boundaries; this module is not a content sanitizer.
 
 ## Duration exceeds interaction budget
 Audio is valid but too long for the intended realtime path. Response: reject before downstream work.

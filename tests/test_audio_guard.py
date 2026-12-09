@@ -4,7 +4,6 @@ import io
 import wave
 
 from audio_guard import (
-    MAX_CAPTURE_BYTES,
     SAMPLE_RATE_HZ,
     LatencyGate,
     Rejection,
@@ -70,15 +69,24 @@ def pytest_approx(value: float, tol: float = 0.001):
 def test_rejects_oversized_input_without_reading_it() -> None:
     """The limit is enforced by the read call, not after materialising a buffer."""
     asked: list[int] = []
+    source = io.BytesIO(b"\x00" * 2_048)
 
     def read(n: int) -> bytes:
         asked.append(n)
-        return b"RIFF" + b"\x00" * (MAX_CAPTURE_BYTES + 10)
+        return source.read(n)
 
     result = read_capture(read, max_bytes=1_024)
     assert not result.accepted
     assert result.rejection is Rejection.TOO_LARGE
     assert asked == [1_025], "must probe exactly one byte past the limit"
+    assert source.tell() == result.bytes_read == 1_025
+
+
+def test_accepts_capture_exactly_at_byte_limit() -> None:
+    payload = build_wav()
+    result = read_capture(reader_for(payload), max_bytes=len(payload))
+    assert result.accepted
+    assert result.bytes_read == len(payload)
 
 
 def test_accepts_chunked_reader_without_treating_first_chunk_as_the_body() -> None:
@@ -187,8 +195,8 @@ def test_report_marks_each_stage() -> None:
 # --- metrics ---------------------------------------------------------------
 
 
-def test_metrics_cannot_carry_transcript_text() -> None:
-    """The type is the control. No field exists that could hold a transcript."""
+def test_metrics_schema_has_no_transcript_field() -> None:
+    """Declared metadata fields exclude content; callers must honor their types."""
     fields = set(UtteranceMetrics.__dataclass_fields__)
     assert fields == {
         "audio_to_final_ms",
