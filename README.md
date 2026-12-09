@@ -1,54 +1,13 @@
 # Voice Pipeline Guard
 
-A voice assistant can produce a perfectly good answer after the caller has hung up. This Python library checks whether a WAV capture is usable and whether a reply arrived in time to display.
+The answer was perfect. The caller had already hung up. Tough crowd.
 
-## Run the synthetic walkthrough
+Voice Pipeline Guard checks two things for a Python voice app. Can it use this WAV recording? Did the reply arrive in time to play?
 
-With Git and Python 3.10 or newer, run these in a terminal. The example uses only the standard library.
+<a name="run-the-synthetic-walkthrough"></a>
 
-```sh
-git clone https://github.com/Niyam-Paneru/voice-pipeline-guard.git
-cd voice-pipeline-guard/src
-python -m audio_guard.demo
-```
+**[Try the five scenarios](RUN.md#run-the-synthetic-walkthrough)** · [Read the timing rules](docs/latency-contract.md)
 
-The demo generates audio in memory and supplies the timings. You can leave your microphone off.
+Give retrieval a **200 ms** budget. At **120 ms**, the reply can play. At **1,700 ms**, the app gets a signal to keep it quiet. A missing timestamp also holds the reply back.
 
-| Scenario | What the demo reports |
-| --- | --- |
-| 48 kHz mono PCM, 0.1 seconds | Accept the capture |
-| Stereo audio | Reject with `wrong_channel_count` |
-| Retrieval takes 120 ms against a 200 ms budget | Reply eligible to display |
-| Retrieval takes 1,700 ms against the same budget | Suppress the reply |
-| A stage has no completion timestamp | Timing incomplete. Suppress the reply |
-
-[Walkthrough source](src/audio_guard/demo.py) · [Timing contract](docs/latency-contract.md)
-
-## What the caller must enforce
-
-The default capture contract requires uncompressed 48 kHz, mono, 16-bit PCM WAV, at most 15 seconds and 25 MiB including the container. The reader asks for at most the byte limit plus one probe byte. Its callback must honor the requested read size.
-
-Record every required stage with comparable monotonic timestamps and honor `displayable` in your application. Even a fractional overrun counts. Pure timing checks cannot silence an external player by themselves.
-
-[Capture validation](src/audio_guard/capture.py) · [Timing gate](src/audio_guard/latency.py) · [Verification](docs/verification.md)
-
-<details>
-<summary>Set up a development environment and run the tests</summary>
-
-From the repository root, run `python -m venv .venv`.
-
-**Windows PowerShell**
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e . pytest
-.\.venv\Scripts\python.exe -m pytest
-```
-
-**macOS or Linux**
-
-```sh
-.venv/bin/python -m pip install -e . pytest
-.venv/bin/python -m pytest
-```
-
-</details>
+The example makes its own audio. Your microphone gets the afternoon off.
