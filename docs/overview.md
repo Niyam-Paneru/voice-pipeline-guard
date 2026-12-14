@@ -6,7 +6,7 @@ Realtime voice has two correctness boundaries that are easy to mistake for “pe
 
 A size limit checked after reading the entire upload is not a real memory bound.
 
-The capture path consumes at most `max_bytes + 1` bytes in total, which is enough to distinguish “fits” from “too large” without materializing the whole oversized payload. The supplied reader must return at most the requested number of bytes per call. Allocations inside a callback are outside the guard's control.
+The capture path retains at most `max_bytes + 1` bytes in total, which is enough to distinguish “fits” from “too large” without materializing the whole oversized payload. The supplied reader must return at most the requested number of bytes per call. Allocations inside a callback are outside the guard's control.
 
 ## 2. Latency can invalidate a correct result
 

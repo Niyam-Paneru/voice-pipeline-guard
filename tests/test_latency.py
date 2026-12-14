@@ -72,6 +72,18 @@ class LatencyTests(unittest.TestCase):
                 self.assertFalse(gate.displayable)
                 self.assertFalse(gate.report()[0][3])
 
+    def test_malformed_or_unrepresentable_data_is_incomplete(self):
+        for bad in ("100", True, False, 10**1000, None, []):
+            for position in range(3):
+                with self.subTest(position=position, value=bad):
+                    values = [100, 0, 50]
+                    values[position] = bad
+                    gate = LatencyGate()
+                    gate.record("stage", *values)
+                    self.assertEqual(gate.verdict, Verdict.INCOMPLETE)
+                    self.assertFalse(gate.displayable)
+                    self.assertFalse(gate.report()[0][3])
+
 
 if __name__ == "__main__":
     unittest.main()

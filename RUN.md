@@ -26,7 +26,7 @@ The demo generates audio in memory and supplies the timings. You can leave your 
 
 ## What the caller must enforce
 
-The default capture contract requires uncompressed 48 kHz, mono, 16-bit PCM WAV, at most 15 seconds and 25 MiB including the container. The reader asks for at most the byte limit plus one probe byte. Its callback must honor the requested read size.
+The default capture contract requires uncompressed 48 kHz, mono, 16-bit PCM WAV, at most 15 seconds and 25 MiB including the container. The reader asks for at most the byte limit plus one probe byte. Even if a callback over-returns, the guard keeps only the bounded probe. The callback controls its own allocations. In that case `bytes_read` counts the bytes retained for inspection.
 
 Record every required stage with comparable monotonic timestamps and honor `displayable` in your application. Even a fractional overrun counts. Pure timing checks cannot silence an external player by themselves.
 

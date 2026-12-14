@@ -1,6 +1,6 @@
 # Invariants
 
-1. **A reader honoring `read(n)` is consumed only up to the size limit plus one probe byte.**
+1. **The guard retains at most the byte limit plus one probe byte, even if the reader returns extra bytes.**
 2. **Unsupported media fails with an explicit reason.**
 3. **Incomplete timing data never counts as within budget.**
 4. **Any recorded over-budget stage blocks display eligibility.**

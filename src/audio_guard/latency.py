@@ -6,6 +6,16 @@ from math import isfinite
 from .models import Verdict
 
 
+def _finite_number(value: object) -> bool:
+    # Reject booleans and numeric strings at the same boundary as missing data.
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return isfinite(value)
+    except OverflowError:
+        return False  # An integer too large for the timing representation.
+
+
 @dataclass(frozen=True, slots=True)
 class Stage:
     name: str
@@ -17,17 +27,17 @@ class Stage:
     def elapsed_ms(self) -> float | None:
         if self.completed_at_ms is None:
             return None
-        if not isfinite(self.started_at_ms) or not isfinite(self.completed_at_ms):
+        if not _finite_number(self.started_at_ms) or not _finite_number(self.completed_at_ms):
             return None
         elapsed = self.completed_at_ms - self.started_at_ms
-        if not isfinite(elapsed) or elapsed < 0:
+        if not _finite_number(elapsed) or elapsed < 0:
             return None
         return elapsed
 
     @property
     def verdict(self) -> Verdict:
         elapsed = self.elapsed_ms
-        if elapsed is None or not isfinite(self.budget_ms) or self.budget_ms < 0:
+        if elapsed is None or not _finite_number(self.budget_ms) or self.budget_ms < 0:
             return Verdict.INCOMPLETE
         if elapsed > self.budget_ms:
             return Verdict.EXCEEDED_BUDGET
